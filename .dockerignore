@@ -1,0 +1,11 @@
+.git
+**/node_modules
+**/.venv
+**/.cache
+**/__pycache__
+frontend/dist
+frontend/dev-dist
+docs
+.env
+.env.*
+CLAUDE.local.md
