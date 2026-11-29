@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -40,9 +41,43 @@ jobs:
       - if: always()
         run: docker logs ad 2>&1 | tail -50
 
+  # A real first start: download the models, then score the app's own reference clip for
+  # one phrase. A correct reading must score high. Runs before every release too.
+  first-start:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: accentdojo:test
+          cache-from: type=gha
+      - name: Start, wait for the models, and score one phrase
+        run: |
+          docker run -d --name ad -p 8000:8000 -e ACCENTDOJO_TORCH_THREADS=4 accentdojo:test
+          api=http://127.0.0.1:8000/api
+          for i in $(seq 1 120); do
+            h=$(curl -sf $api/health || true); echo "$h"
+            echo "$h" | grep -q '"ttsReady":true,"scorerReady":true' && break
+            sleep 10
+          done
+          echo "$h" | grep -q '"ttsReady":true,"scorerReady":true'
+          id=$(curl -sf "$api/topics/greetings/phrases?level=beginner" | jq -r '.[0].id')
+          url=$(curl -sf "$api/phrases/$id/reference" | jq -r .url)
+          curl -sf -o ref.wav "http://127.0.0.1:8000$url"
+          curl -sf -F "audio=@ref.wav;type=audio/wav" -F durationMs=2000 "$api/phrases/$id/score" > result.json
+          jq -c '{status, score, band}' result.json
+          jq -e '.status == "scored" and .score >= 80' result.json
+      - if: always()
+        run: docker logs ad 2>&1 | grep -v ' "GET /api/health' | tail -40
+
   # A tag such as v0.1.0: build for amd64 and arm64 and publish to GitHub Container Registry.
   publish:
     if: startsWith(github.ref, 'refs/tags/v')
+    needs: first-start
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
