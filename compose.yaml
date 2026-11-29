@@ -1,0 +1,19 @@
+services:
+  accentdojo:
+    image: ghcr.io/ej29-r3d/accentdojo:latest
+    build: .
+    restart: unless-stopped
+    # Only this computer can connect. For a phone, put an HTTPS proxy in front (see README).
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      ACCENTDOJO_PASSWORD: ${ACCENTDOJO_PASSWORD:-}
+      ACCENTDOJO_KEEP_TAKES: ${ACCENTDOJO_KEEP_TAKES:-}
+      ACCENTDOJO_VOICE: ${ACCENTDOJO_VOICE:-af_heart}
+      ACCENTDOJO_TORCH_THREADS: ${ACCENTDOJO_TORCH_THREADS:-6}
+    volumes:
+      # Models, phrase audio and saved takes. Keep it, or every start downloads 2.7 GB again.
+      - accentdojo-cache:/app/backend/.cache
+
+volumes:
+  accentdojo-cache:

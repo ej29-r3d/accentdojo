@@ -34,7 +34,19 @@ be wrong by about 8 points, and it does not find all wrong sounds.
 
 It works on phones. You can add it to the home screen of your phone.
 
-## Install
+## Install with Docker
+
+The image works on amd64 and arm64.
+
+```sh
+curl -O https://raw.githubusercontent.com/ej29-r3d/accentdojo/main/compose.yaml
+ACCENTDOJO_PASSWORD=change-me docker compose up -d
+```
+
+Then open http://127.0.0.1:8000. The first start downloads about 2.7 GB of models into the
+`accentdojo-cache` volume. Then it makes the audio for every phrase, as described below.
+
+## Install without Docker
 
 It works on Linux and macOS. You need Python 3.10 to 3.12, Node 20.19 or newer, `ffmpeg` and
 about 6 GB of free disk space. On a Mac, `brew install python@3.11 node ffmpeg` installs them.
